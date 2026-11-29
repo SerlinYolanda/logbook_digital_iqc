@@ -83,8 +83,8 @@ class Receiving extends Model
     public function getQueueStatusLabelAttribute(): string
     {
         return match ($this->status_antrean) {
-            'menunggu' => 'Waiting for Inspection',
-            'proses' => 'In Progress',
+            'menunggu_inspeksi', 'menunggu' => 'Waiting for Inspection',
+            'dalam_inspeksi', 'proses' => 'Under Inspection',
             'selesai' => 'Completed',
             default => ucfirst(str_replace('_', ' ', $this->status_antrean)),
         };

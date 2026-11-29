@@ -116,7 +116,7 @@
                             <span class="font-mono font-bold text-blue-600 text-sm">Lot: {{ $item->no_lot }}</span>
                             <div class="text-[10px] text-slate-400 font-mono">{{ $item->no_grn_iqa }} | PO: {{ $item->no_po }}</div>
                             <div class="text-[10px] text-slate-500 font-sans mt-0.5">
-                                <span class="text-slate-400">Masuk:</span> <b class="text-slate-700 font-mono">{{ $item->tanggal_terima ? $item->tanggal_terima->format('d/m/Y') : '-' }}</b>
+                                <span class="text-slate-400">Inbound:</span> <b class="text-slate-700 font-mono">{{ $item->tanggal_terima ? $item->tanggal_terima->format('d/m/Y') : '-' }}</b>
                             </div>
                         </td>
                         <td class="py-3.5 px-4">
@@ -142,7 +142,7 @@
                                     {{ $log->status_label }}
                                 </span>
                                 @if($log->tanggal_inspeksi)
-                                    <div class="text-[10px] text-slate-400 font-mono mt-1">Selesai: {{ $log->tanggal_inspeksi->format('d/m/Y') }}</div>
+                                    <div class="text-[10px] text-slate-400 font-mono mt-1">Completed: {{ $log->tanggal_inspeksi->format('d/m/Y') }}</div>
                                 @endif
                             @else
                                 <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">
