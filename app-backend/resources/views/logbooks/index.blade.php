@@ -22,7 +22,7 @@
     </div>
 
     <!-- 2. Direct Inspection Bar: Quick GRN / Lot Lookup -->
-    @if(auth()->user()->isInspector() || auth()->user()->isAdmin())
+    @if(auth()->user()->isInspector())
     <div class="bg-slate-900 rounded-xl p-5 text-white border border-slate-800 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div class="flex items-center gap-4">
             <div class="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center text-white shrink-0 shadow-sm">
@@ -59,12 +59,13 @@
                 class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition shrink-0 border
                 {{ $activeFolder === 'all' ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200' }}">
                 <span class="material-symbols-outlined text-[16px]">folder</span>
-                <span>All Archives</span>
+                <span>{{ !empty($inspectorCommodity) ? 'My Commodity Records' : 'All Archives' }}</span>
                 <span class="px-1.5 py-0.2 rounded text-[10px] font-mono {{ $activeFolder === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">
                     {{ $totalLogbooks }}
                 </span>
             </a>
 
+            @if(empty($inspectorCommodity))
             <!-- Tab EE Part -->
             <a href="{{ route('logbooks.index', ['folder' => 'ee_part']) }}" 
                 class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition shrink-0 border
@@ -97,6 +98,7 @@
                     {{ $whCount }}
                 </span>
             </a>
+            @endif
 
             <!-- Tab Held / MRB Review -->
             <a href="{{ route('logbooks.index', ['folder' => 'mrb_hold']) }}" 

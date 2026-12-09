@@ -31,6 +31,7 @@
                     class="w-full text-xs font-mono rounded-xl border-slate-200 py-2.5">
             </div>
 
+            @if(empty($inspectorCommodity))
             <div>
                 <label class="block text-slate-600 font-bold text-xs mb-1">Commodity:</label>
                 <select name="komoditas" class="w-full text-xs rounded-xl border-slate-200 py-2.5">
@@ -40,6 +41,14 @@
                     <option value="wire_harness" {{ request('komoditas') === 'wire_harness' ? 'selected' : '' }}>Wire Harness</option>
                 </select>
             </div>
+            @else
+            <div>
+                <label class="block text-slate-600 font-bold text-xs mb-1">Assigned Commodity:</label>
+                <div class="w-full text-xs rounded-xl border border-slate-200 bg-slate-50 py-2.5 px-3 font-bold text-slate-700">
+                    {{ ucwords(str_replace('_', ' ', $inspectorCommodity)) }} (Scoped)
+                </div>
+            </div>
+            @endif
 
             <div>
                 <label class="block text-slate-600 font-bold text-xs mb-1">Quality Status:</label>
@@ -100,7 +109,7 @@
                         <th class="py-3.5 px-4">Component & Commodity</th>
                         <th class="py-3.5 px-4">Supplier & Country</th>
                         <th class="py-3.5 px-4 text-right">Inbound Qty</th>
-                        <th class="py-3.5 px-4">Status & Tgl Proses</th>
+                        <th class="py-3.5 px-4">Status & Process Date</th>
                         <th class="py-3.5 px-4">MRB Disposition</th>
                         <th class="py-3.5 px-4 text-right">Action</th>
                     </tr>

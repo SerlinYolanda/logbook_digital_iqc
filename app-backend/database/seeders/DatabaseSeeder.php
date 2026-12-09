@@ -28,7 +28,7 @@ class DatabaseSeeder extends Seeder
         $admin = User::updateOrCreate(
             ['nik' => 'ADM-001'],
             [
-                'name' => 'Aditya Ryan Wardana',
+                'name' => 'Hendra Wijaya',
                 'nip' => 'ADM-001',
                 'role' => 'admin',
                 'status_aktif' => true,

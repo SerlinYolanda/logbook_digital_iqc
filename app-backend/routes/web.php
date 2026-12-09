@@ -90,28 +90,31 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
 
-    // UC-08: Material Traceability Portal (Inspector, Supervisor, Logistik)
-    Route::get('/traceability', [MaterialTraceabilityController::class, 'index'])->name('traceability.index');
-    Route::get('/traceability/{id}', [MaterialTraceabilityController::class, 'show'])->name('traceability.show');
+    // UC-08: Material Traceability Portal (Inspector, Supervisor, Master Data / Logistik only)
+    Route::middleware(['role:inspector,supervisor,master_data'])->group(function () {
+        Route::get('/traceability', [MaterialTraceabilityController::class, 'index'])->name('traceability.index');
+        Route::get('/traceability/{id}', [MaterialTraceabilityController::class, 'show'])->name('traceability.show');
+    });
 
-    // Instrument Status (All authenticated roles)
-    Route::get('/instruments', [InstrumentController::class, 'index'])->name('instruments.index');
-    Route::post('/instruments', [InstrumentController::class, 'store'])->name('instruments.store');
-    Route::put('/instruments/{instrument}', [InstrumentController::class, 'update'])->name('instruments.update');
-    Route::post('/instruments/{instrument}/verify', [InstrumentController::class, 'verify'])->name('instruments.verify');
-    Route::delete('/instruments/{instrument}', [InstrumentController::class, 'destroy'])->name('instruments.destroy');
+    // Instrument Status (View & Daily Zero-Set: Inspector & Supervisor; Master CRUD: Supervisor only)
+    Route::middleware(['role:inspector,supervisor'])->group(function () {
+        Route::get('/instruments', [InstrumentController::class, 'index'])->name('instruments.index');
+        Route::post('/instruments/{instrument}/verify', [InstrumentController::class, 'verify'])->name('instruments.verify');
+    });
+    Route::middleware(['role:supervisor'])->group(function () {
+        Route::post('/instruments', [InstrumentController::class, 'store'])->name('instruments.store');
+        Route::put('/instruments/{instrument}', [InstrumentController::class, 'update'])->name('instruments.update');
+        Route::delete('/instruments/{instrument}', [InstrumentController::class, 'destroy'])->name('instruments.destroy');
+    });
 
     // Poka-Yoke error page simulation & SOP explanation
     Route::get('/poka-yoke/denied', [AuthController::class, 'pokaYokeDenied'])->name('poka-yoke.denied');
 
     // ----------------------------------------------------------------------
-    // Inspector IQC Routes (UC-03 to UC-07)
+    // Inspector IQC Write Routes (UC-03 to UC-07 — Inspector ONLY)
+    // Registered BEFORE /logbooks/{logbook} so /create and /scan resolve properly
     // ----------------------------------------------------------------------
-    Route::middleware(['role:inspector,supervisor'])->group(function () {
-        // UC-07: Logbook History
-        Route::get('/logbooks', [LogbookController::class, 'index'])->name('logbooks.index');
-        Route::get('/inspections', [LogbookController::class, 'index'])->name('inspections.index'); // backward compat alias
-
+    Route::middleware(['role:inspector'])->group(function () {
         // UC-03: Scan Lot & Poka-Yoke Validation
         Route::get('/logbooks/scan', [LogbookController::class, 'scan'])->name('logbooks.scan');
         Route::get('/incoming-materials/scan', [LogbookController::class, 'scan'])->name('incoming-materials.scan'); // alias
@@ -120,8 +123,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/logbooks/create', [LogbookController::class, 'create'])->name('logbooks.create');
         Route::get('/inspections/create', [LogbookController::class, 'create'])->name('inspections.create'); // alias
         Route::post('/logbooks', [LogbookController::class, 'store'])->name('logbooks.store');
-        Route::get('/logbooks/{logbook}', [LogbookController::class, 'show'])->name('logbooks.show');
-        Route::get('/inspections/{id}', [LogbookController::class, 'show'])->name('inspections.show'); // alias
 
         // UC-07: Revision of Logbook
         Route::get('/logbooks/{logbook}/edit', [LogbookController::class, 'edit'])->name('logbooks.edit');
@@ -134,6 +135,17 @@ Route::middleware(['auth'])->group(function () {
 
         // UC-06: NEST Process Trigger
         Route::post('/logbooks/{logbook}/nest', [LogbookController::class, 'storeNest'])->name('logbooks.nest.store');
+    });
+
+    // ----------------------------------------------------------------------
+    // Logbook Read-Only Archive (Inspector & Supervisor)
+    // ----------------------------------------------------------------------
+    Route::middleware(['role:inspector,supervisor'])->group(function () {
+        // UC-07: Logbook History
+        Route::get('/logbooks', [LogbookController::class, 'index'])->name('logbooks.index');
+        Route::get('/inspections', [LogbookController::class, 'index'])->name('inspections.index'); // backward compat alias
+        Route::get('/logbooks/{logbook}', [LogbookController::class, 'show'])->name('logbooks.show');
+        Route::get('/inspections/{id}', [LogbookController::class, 'show'])->name('inspections.show'); // alias
     });
 
     // ----------------------------------------------------------------------
@@ -157,9 +169,9 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // ----------------------------------------------------------------------
-    // Master Data / Logistik Routes (UC-02, UC-13)
+    // Master Data / Logistik Routes (UC-02, UC-13 — STRICTLY Master Data ONLY)
     // ----------------------------------------------------------------------
-    Route::middleware(['role:master_data,admin'])->group(function () {
+    Route::middleware(['role:master_data'])->group(function () {
         // UC-02: Receiving / Material Arrival & Queue
         Route::get('/receivings', [ReceivingController::class, 'index'])->name('receivings.index');
         Route::post('/receivings', [ReceivingController::class, 'store'])->name('receivings.store');

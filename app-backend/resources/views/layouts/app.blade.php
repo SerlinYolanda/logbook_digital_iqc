@@ -200,7 +200,7 @@
             @endif
 
             {{-- 3. MASTER DATA / LOGISTIK MENUS --}}
-            @if($user && ($user->isMasterData() || $user->isAdmin()))
+            @if($user && $user->isMasterData())
             <div class="px-3 pt-3 pb-1 text-[10px] font-bold tracking-wider text-slate-500 uppercase">Logistics & Master Data</div>
 
             <a href="{{ route('receivings.index') }}" class="px-3 py-2 text-xs rounded-lg transition flex items-center gap-2.5 {{ request()->routeIs('receivings.*') ? 'bg-blue-600 text-white font-semibold shadow-xs' : 'text-slate-300 hover:text-white hover:bg-slate-800 font-medium' }}">
@@ -288,7 +288,7 @@
                 <!-- Notif -->
                 <div class="relative cursor-pointer p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition">
                     <span class="material-symbols-outlined text-[20px]">notifications</span>
-                    @if($pendingMrbCount > 0)
+                    @if(auth()->user() && auth()->user()->isSupervisor() && $pendingMrbCount > 0)
                         <span class="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-rose-500"></span>
                     @endif
                 </div>
@@ -316,9 +316,19 @@
                             <a href="{{ route('profile') }}" class="px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-indigo-600 flex items-center gap-2 font-medium">
                                 <span class="material-symbols-outlined icon-sm">person</span> User Profile
                             </a>
+                            @if(auth()->user() && (auth()->user()->isInspector() || auth()->user()->isSupervisor() || auth()->user()->isMasterData()))
                             <a href="{{ route('traceability.index') }}" class="px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-indigo-600 flex items-center gap-2 font-medium">
                                 <span class="material-symbols-outlined icon-sm">search_check</span> Material Traceability
                             </a>
+                            @endif
+                            @if(auth()->user() && auth()->user()->isMasterData())
+                            <a href="{{ route('receivings.index') }}" class="px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-indigo-600 flex items-center gap-2 font-medium">
+                                <span class="material-symbols-outlined icon-sm">conveyor_belt</span> Inbound GRN Queue
+                            </a>
+                            <a href="{{ route('master-data.index') }}" class="px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-indigo-600 flex items-center gap-2 font-medium">
+                                <span class="material-symbols-outlined icon-sm">database</span> Master Data
+                            </a>
+                            @endif
                             @if(auth()->user() && auth()->user()->isAdmin())
                             <a href="{{ route('admin.users.index') }}" class="px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-indigo-600 flex items-center gap-2 font-medium">
                                 <span class="material-symbols-outlined icon-sm">manage_accounts</span> Manage Users
@@ -332,9 +342,11 @@
                                 <span class="material-symbols-outlined icon-sm">bar_chart</span> Summary Reports
                             </a>
                             @endif
+                            @if(auth()->user() && (auth()->user()->isInspector() || auth()->user()->isSupervisor()))
                             <a href="{{ route('instruments.index') }}" class="px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-indigo-600 flex items-center gap-2 font-medium">
                                 <span class="material-symbols-outlined icon-sm">speed</span> Instrument Status
                             </a>
+                            @endif
                             <div class="border-t border-slate-100 my-1"></div>
                             <form method="POST" action="{{ route('logout') }}" class="block">
                                 @csrf

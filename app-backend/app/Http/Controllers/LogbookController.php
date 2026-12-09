@@ -24,9 +24,18 @@ class LogbookController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
+        $inspectorCommodity = ($user && $user->isInspector()) ? $user->getInspectorCommodity() : null;
         $activeFolder = $request->query('folder', 'all');
 
         $query = Logbook::with(['receiving.supplier', 'receiving.part', 'inspector', 'latestMrbDisposition.supervisor', 'defects.defectCategory', 'measurements']);
+
+        // Strict Commodity Isolation for Specialized Inspectors
+        if ($inspectorCommodity) {
+            $query->whereHas('receiving.part', fn($q) => $q->where('kategori_komoditas', $inspectorCommodity));
+            if (in_array($activeFolder, ['ee_part', 'automotive', 'wire_harness']) && $activeFolder !== $inspectorCommodity) {
+                $activeFolder = 'all';
+            }
+        }
 
         // Folder Tabs Filter
         if ($activeFolder === 'ee_part') {
@@ -37,9 +46,6 @@ class LogbookController extends Controller
             $query->whereHas('receiving.part', fn($q) => $q->where('kategori_komoditas', 'wire_harness'));
         } elseif ($activeFolder === 'mrb_hold') {
             $query->whereIn('status', ['menunggu_penetapan', 'perlu_revisi']);
-            if (!$request->filled('status')) {
-                $query->whereIn('status', ['menunggu_penetapan', 'perlu_revisi']);
-            }
         }
 
         // Filter by status
@@ -97,19 +103,23 @@ class LogbookController extends Controller
 
         $logbooks = $query->orderBy('created_at', 'desc')->paginate(15)->withQueryString();
 
-        // Summary counts
-        $totalLogbooks = Logbook::count();
-        $draftCount = Logbook::where('status', 'draft')->count();
-        $waitingMrbCount = Logbook::where('status', 'menunggu_penetapan')->count();
-        $revisionCount = Logbook::where('status', 'perlu_revisi')->count();
-        $acceptedCount = Logbook::where('status', 'accept')->count();
-        $rejectedCount = Logbook::whereIn('status', ['return_to_vendor', 'scrap', 'rework'])->count();
+        // Summary counts (scoped to inspector's commodity when applicable)
+        $baseCountQuery = fn() => $inspectorCommodity
+            ? Logbook::whereHas('receiving.part', fn($q) => $q->where('kategori_komoditas', $inspectorCommodity))
+            : Logbook::query();
+
+        $totalLogbooks = $baseCountQuery()->count();
+        $draftCount = $baseCountQuery()->where('status', 'draft')->count();
+        $waitingMrbCount = $baseCountQuery()->where('status', 'menunggu_penetapan')->count();
+        $revisionCount = $baseCountQuery()->where('status', 'perlu_revisi')->count();
+        $acceptedCount = $baseCountQuery()->where('status', 'accept')->count();
+        $rejectedCount = $baseCountQuery()->whereIn('status', ['return_to_vendor', 'scrap', 'rework'])->count();
 
         // Folder Archive Tab Counts
         $eeCount = Logbook::whereHas('receiving.part', fn($q) => $q->where('kategori_komoditas', 'ee_part'))->count();
         $autoCount = Logbook::whereHas('receiving.part', fn($q) => $q->where('kategori_komoditas', 'automotive'))->count();
         $whCount = Logbook::whereHas('receiving.part', fn($q) => $q->where('kategori_komoditas', 'wire_harness'))->count();
-        $mrbHoldCount = Logbook::whereIn('status', ['menunggu_penetapan', 'perlu_revisi'])->count();
+        $mrbHoldCount = $baseCountQuery()->whereIn('status', ['menunggu_penetapan', 'perlu_revisi'])->count();
 
         $suppliers = Supplier::where('status_aktif', true)->orderBy('nama_supplier')->get();
 
@@ -117,6 +127,7 @@ class LogbookController extends Controller
             'logbooks',
             'suppliers',
             'activeFolder',
+            'inspectorCommodity',
             'totalLogbooks',
             'draftCount',
             'waitingMrbCount',
@@ -408,6 +419,16 @@ class LogbookController extends Controller
             'mrbDispositions.supervisor'
         ]);
 
+        $user = auth()->user();
+        if ($user && $user->isInspector() && !$user->canInspectCommodity($logbook->receiving->part->kategori_komoditas)) {
+            return redirect()->route('poka-yoke.denied', [
+                'part_number' => $logbook->receiving->part->kode_part,
+                'part_name'   => $logbook->receiving->part->nama_part,
+                'commodity'   => $logbook->receiving->part->komoditas_label,
+                'grn'         => $logbook->receiving->no_grn_iqa,
+            ]);
+        }
+
         $defectCategories = DefectCategory::orderBy('nama_defect')->get();
 
         return view('logbooks.show', compact('logbook', 'defectCategories'));
@@ -425,6 +446,16 @@ class LogbookController extends Controller
             'defects.defectCategory',
             'latestMrbDisposition.supervisor'
         ]);
+
+        $user = auth()->user();
+        if ($user && $user->isInspector() && !$user->canInspectCommodity($logbook->receiving->part->kategori_komoditas)) {
+            return redirect()->route('poka-yoke.denied', [
+                'part_number' => $logbook->receiving->part->kode_part,
+                'part_name'   => $logbook->receiving->part->nama_part,
+                'commodity'   => $logbook->receiving->part->komoditas_label,
+                'grn'         => $logbook->receiving->no_grn_iqa,
+            ]);
+        }
 
         $defectCategories = DefectCategory::orderBy('nama_defect')->get();
 

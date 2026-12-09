@@ -30,7 +30,7 @@
                 </span>
             @endif
 
-            @if(in_array(auth()->user()->role, ['admin', 'supervisor']))
+            @if(auth()->user()->isSupervisor())
             <button type="button" onclick="toggleAddInstrumentModal(true)" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-sm cursor-pointer">
                 <span class="material-symbols-outlined icon-sm">add_circle</span>
                 Add Instrument
@@ -103,7 +103,7 @@
                         <th class="py-3.5 px-4 text-center">Calibration Due Date</th>
                         <th class="py-3.5 px-4 text-center">Calibration Status</th>
                         <th class="py-3.5 px-4 text-center">Daily Verification</th>
-                        @if(in_array(auth()->user()->role, ['admin', 'supervisor']))
+                        @if(auth()->user()->isSupervisor())
                         <th class="py-3.5 px-4 text-right">Actions</th>
                         @endif
                     </tr>
@@ -143,7 +143,7 @@
                                     <span class="material-symbols-outlined text-[14px]">check</span> Verified Today
                                 </span>
                             @else
-                                @if(in_array(auth()->user()->role, ['admin', 'supervisor', 'inspector']))
+                                @if(auth()->user()->isInspector() || auth()->user()->isSupervisor())
                                 <form action="{{ route('instruments.verify', $ins->id) }}" method="POST" class="inline">
                                     @csrf
                                     <button type="submit" class="px-2 py-1 bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 text-[10px] font-bold rounded-lg border border-slate-200 hover:border-emerald-300 transition cursor-pointer">
@@ -155,7 +155,7 @@
                                 @endif
                             @endif
                         </td>
-                        @if(in_array(auth()->user()->role, ['admin', 'supervisor']))
+                        @if(auth()->user()->isSupervisor())
                         <td class="py-3.5 px-4 text-right space-x-1">
                             <button type="button" onclick="openEditInstrumentModal({{ json_encode($ins) }})" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition inline-flex items-center cursor-pointer" title="Edit">
                                 <span class="material-symbols-outlined icon-sm">edit</span>
@@ -175,7 +175,7 @@
                         <td colspan="8" class="text-center py-10 text-slate-400 text-xs">
                             <span class="material-symbols-outlined text-slate-300 block mb-1" style="font-size:32px">speed</span>
                             No instruments registered yet.
-                            @if(in_array(auth()->user()->role, ['admin', 'supervisor']))
+                            @if(auth()->user()->isSupervisor())
                                 Click <strong>Add Instrument</strong> to register metrology equipment.
                             @endif
                         </td>

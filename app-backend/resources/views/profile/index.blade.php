@@ -6,10 +6,21 @@
     <!-- Main Profile Card -->
     <div class="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200">
         <!-- Cover Banner -->
+        @php
+            $deptLabel = match(auth()->user()->role ?? '') {
+                'admin' => 'IT System & Security',
+                'master_data' => 'Logistics & Master Data',
+                'supervisor' => 'IQC Supervision & MRB',
+                'inspector_ee' => 'EE Part • Quality Control',
+                'inspector_automotive' => 'Automotive • Quality Control',
+                'inspector_wire_harness' => 'Wire Harness • Quality Control',
+                default => 'Quality Control',
+            };
+        @endphp
         <div class="h-32 bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 w-full relative">
             <div class="absolute inset-0 opacity-15" style="background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 16px 16px;"></div>
             <div class="absolute bottom-3 right-6 text-[10px] font-mono font-bold text-slate-300 bg-black/50 px-3 py-1 rounded-full border border-white/15 uppercase tracking-widest backdrop-blur-xs">
-                EE Part • Quality Control
+                {{ $deptLabel }}
             </div>
         </div>
         
@@ -75,7 +86,7 @@
                     <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">POSITION / ROLE</label>
                     <div class="text-sm font-bold text-slate-900 flex items-center gap-2">
                         <span class="material-symbols-outlined text-blue-600 text-[18px]">badge</span> 
-                        <span>{{ ucfirst(auth()->user()->role ?? 'Inspector') }}</span>
+                        <span>{{ auth()->user()->role_label ?? 'User' }}</span>
                     </div>
                 </div>
                 
@@ -84,7 +95,7 @@
                     <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">DEPARTMENT</label>
                     <div class="text-sm font-bold text-slate-900 flex items-center gap-2">
                         <span class="material-symbols-outlined text-emerald-600 text-[18px]">precision_manufacturing</span> 
-                        <span>EE Part</span>
+                        <span>{{ $deptLabel }}</span>
                     </div>
                 </div>
 

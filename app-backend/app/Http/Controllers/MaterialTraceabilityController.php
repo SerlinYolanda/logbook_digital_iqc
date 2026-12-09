@@ -15,6 +15,9 @@ class MaterialTraceabilityController extends Controller
      */
     public function index(Request $request)
     {
+        $user = auth()->user();
+        $inspectorCommodity = ($user && $user->isInspector()) ? $user->getInspectorCommodity() : null;
+
         $query = Receiving::with([
             'supplier',
             'part',
@@ -24,6 +27,10 @@ class MaterialTraceabilityController extends Controller
             'logbooks.nestProcess',
             'logbooks.mrbDispositions.supervisor',
         ]);
+
+        if ($inspectorCommodity) {
+            $query->whereHas('part', fn($q) => $q->where('kategori_komoditas', $inspectorCommodity));
+        }
 
         if ($request->filled('search')) {
             $s = '%' . trim($request->search) . '%';
@@ -42,7 +49,7 @@ class MaterialTraceabilityController extends Controller
             });
         }
 
-        if ($request->filled('komoditas')) {
+        if (!$inspectorCommodity && $request->filled('komoditas')) {
             $query->whereHas('part', function ($q) use ($request) {
                 $q->where('kategori_komoditas', $request->komoditas);
             });
@@ -81,7 +88,7 @@ class MaterialTraceabilityController extends Controller
         $suppliers = Supplier::orderBy('nama_supplier')->get();
         $countries = Supplier::select('negara_asal')->distinct()->pluck('negara_asal');
 
-        return view('traceability.index', compact('results', 'suppliers', 'countries'));
+        return view('traceability.index', compact('results', 'suppliers', 'countries', 'inspectorCommodity'));
     }
 
     /**
@@ -98,6 +105,16 @@ class MaterialTraceabilityController extends Controller
             'logbooks.nestProcess.inspector',
             'logbooks.mrbDispositions.supervisor',
         ])->findOrFail($id);
+
+        $user = auth()->user();
+        if ($user && $user->isInspector() && !$user->canInspectCommodity($receiving->part->kategori_komoditas)) {
+            return redirect()->route('poka-yoke.denied', [
+                'part_number' => $receiving->part->kode_part,
+                'part_name'   => $receiving->part->nama_part,
+                'commodity'   => $receiving->part->komoditas_label,
+                'grn'         => $receiving->no_grn_iqa,
+            ]);
+        }
 
         return view('traceability.show', compact('receiving'));
     }

@@ -10,7 +10,7 @@
             <p class="text-xs text-slate-500 mt-0.5">Dock receiving registration, IQA inspection queue, and FIFO aging monitoring.</p>
         </div>
 
-        @if(auth()->user()->isMasterData() || auth()->user()->isAdmin())
+        @if(auth()->user()->isMasterData())
         <button type="button" onclick="document.getElementById('registerGrnModal').classList.remove('hidden')" 
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition cursor-pointer">
             <span class="material-symbols-outlined text-[16px]">add_circle</span>
@@ -147,7 +147,7 @@
                             </a>
                             @endif
 
-                            @if((auth()->user()->isMasterData() || auth()->user()->isAdmin()) && $item->status_antrean === 'menunggu_inspeksi')
+                            @if(auth()->user()->isMasterData() && $item->status_antrean === 'menunggu_inspeksi')
                             <form action="{{ route('receivings.destroy', $item->id) }}" method="POST" class="inline" onsubmit="return confirm('Delete this inbound material queue entry?')">
                                 @csrf
                                 @method('DELETE')
